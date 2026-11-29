@@ -1,86 +1,70 @@
-# Motion: the eight named motions
+# Motion
 
-Every Exo app plays these eight. Values are from `tokens/tokens.json` (`motion.named.*`); the CSS is in `dist/exo.css`
-and the GPUI data is `named::*` in `dist/exo_tokens.rs`. Two curves: what appears, fades or changes state eases out
-(`cubic-bezier(0.23, 1, 0.32, 1)`); large surfaces (card morph, page enter, sheet open) spring: damped at 0.85, settling in
-260ms, overshooting by at most 1% (0.63% here). Small controls ease out and never overshoot. `linear` is for loops only.
+Exo Launcher's native UI moves on springs. The values are exo-kit's (`native-ui/crates/exo-kit/src/tokens.rs`); in this
+package they are `motion.*` in `tokens/tokens.json`, `SPRING_*` and `named::*` in `dist/exo_tokens.rs`, and
+`--exo-spring-*` with the `.exo-motion-*` classes in `dist/exo.css`.
 
-Times: press 90ms, quick 120ms, base 160ms, move 220ms, flight 300ms, settle 260ms (the large-surface spring), progress fill 300ms.
+## Springs
 
-Reduced motion (the OS setting, or Exo's own): nothing slides, grows, springs, flies or loops. Fades and instant changes
-remain. Each motion's reduced variant is in the data; the tests check it.
+Every Exo spring is Rune's `Spring::new(duration, bounce)` with bounce 0: critically damped, so it never overshoots and
+never turns back. The duration is the perceptual one (the undamped period); a spring settles later than that. The CSS
+bakes each one into a `linear()` easing over its settling time, the way Rune's `Spring::css_linear` does (sampled at 60
+per second until it stays within 0.2% of its target).
 
-| # | Motion | Kind | Channels (property, from to, duration, curve) | Leave | Reduced |
-| --- | --- | --- | --- | --- | --- |
-| 1 | `press` | state, on active | scale 1 to 0.97, 90ms out | scale back to 1, 120ms out | none (no give-way) |
-| 2 | `hover-lift` | state, on hover; covers only | translateY 0 to -3px, brightness 1 to 1.06, 120ms out | the same back, 120ms out | brightness only (covers take light, never move) |
-| 3 | `page-enter` | enter; a room or a page | opacity 0 to 1, 160ms out; translateX 12 to 0px, 260ms spring (settle) | opacity 1 to 0, 120ms out (the old page) | opacity 0 to 1 over 160ms; the leave fades over 120ms |
-| 4 | `card-morph` | enter; a thing that changes size (FLIP) | flip progress 1 to 0, 260ms spring (settle) | none | none: the new size lands |
-| 5 | `list-stagger` | enter; a list's first showing | opacity 0 to 1 and translateY 8 to 0px, both 280ms out; 24ms apart per item, the eighth and later together | none | opacity 0 to 1 over 160ms, no stagger |
-| 6 | `sheet` | enter; open and close | scale 0.98 to 1, 260ms spring (settle); scrim opacity 0 to 1, 160ms out | scale 1 to 0.98, 120ms out (closing is not in DESIGN.md; see DECISIONS.md) | sheet and scrim fade over 160ms; close fades over 120ms |
-| 7 | `toast` | enter; a notice | translateY -8 to 0px, 160ms out (the glass is there at once, it drops in) | opacity 1 to 0, 120ms out | instant, no rise, no fade |
-| 8 | `progress` | enter; a bar | scaleX 0 to 1, 300ms ease-out (the fill); loops: a sheen translateX -100% to 100% over 1600ms and a glide -100% to 300% over 1400ms, both linear | none | the fill lands at once; no loops |
+| Spring | Duration | Settles (CSS) | Used for |
+| --- | --- | --- | --- |
+| `SPRING_PRESS` | 90ms | 151ms | a press, the smallest state changes |
+| `SPRING_QUICK` | 120ms | 195ms | letting go, a hover leaving, anything closing |
+| `SPRING_BASE` | 160ms | 251ms | menus and popovers appearing, a choice, a scrim |
+| `SPRING_SNAPPY` | 180ms | 279ms | a quick travel |
+| `SPRING_POPOVER` | 190ms | 293ms | a popover settling |
+| `SPRING_MOVE` | 220ms | 333ms | a selection or knob travelling, a progress fill |
+| `SPRING_SMOOTH` | 260ms | 386ms | a sheet or card settling, rows rising in |
+| `SPRING_FLIGHT` | 300ms | 438ms | art flying between two places |
+| `SPRING_INTRO` | 320ms | 463ms | the first arrival (boot) |
 
-Popover: the sheet motion at its own values, scale 0.96 to 1 over 160ms from the trigger's side, leaving by a 120ms fade
-(only glass that floats alone fades itself).
+Also: `STAGGER_STEP` 40ms between items rising in turn, `ACTIVITY_PERIOD` 1.2s for one turn of a spinner or one pass of
+a bar that does not know its amount, `PRESS_SCALE` 0.97, `ROW_PRESS_SCALE` 0.985, and `SLIDER_THUMB_REST_SCALE` 0.6.
 
-Loops (progress sheen and glide) pause while Exo is not focused. Entries always finish, so a page opened while the
-window is in the background is never stuck invisible.
+A hover's fill comes up on the quick spring and goes on the base one (`hover_motion(SPRING_QUICK, SPRING_BASE)`).
 
-## Press and hover: state motions
+## The named motions
 
-A state motion holds its `channels` on the trigger and comes back through `leave`.
+Read from exo-kit's transitions. Each has a reduced variant: under Reduce motion nothing slides, grows or loops, and
+what is left is a fade on the same spring or a change that lands at once.
 
-```css
-.exo-motion-press { scale: 1; transition: scale var(--exo-dur-quick) var(--exo-ease-out); }
-.exo-motion-press:active { scale: 0.97; transition: scale var(--exo-dur-press) var(--exo-ease-out); }
-```
+| Motion | Where in exo-kit | Enter | Leave | Reduced |
+| --- | --- | --- | --- | --- |
+| `press` | Rune's `press_scale(PRESS_SCALE)` | scale to 0.97 at once while held | back to 1 on Rune's release spring (0.25s, bounce 0.15) | does not give way |
+| `row-press` | `press_scale(ROW_PRESS_SCALE)` | scale to 0.985 at once | as `press` | does not give way |
+| `popover` | `popover_transition_from` | scale 0.965 to 1 and a 4px slide from the trigger's side, base spring; no fade | scale to 0.965, fade and slide back, quick spring | fades in on base, out on quick |
+| `sheet` | `modal_card_transition`, `modal_scrim_transition` | scale 0.965 to 1 and 10px up, smooth spring; no fade. Scrim fades in on base | scale to 0.965, 6px down and fade, quick spring | sheet fades in on smooth, out on quick; scrim fades |
+| `rise` | `enter_delay(STAGGER_STEP * step)` with a rise | 10px up and fade in, smooth spring, 40ms apart | fade, quick spring | fades in, no stagger |
+| `progress` | `progress_bar_fill`, `progress_bar_indeterminate` | the fill moves on the move spring; an unknown bar slides a 30% segment across every 1.2s | none | the fill lands at once; no loop |
+| `spin` | the spinner in `button.rs` | turns once every 1.2s | none | still |
 
-## List and sheet: enter motions
+Glass that floats (a popover, a sheet) is there from its first frame: it grows into place and only fades as it leaves.
+Loops pause while Exo is not focused.
 
-Enter motions are keyframes on the class, one animation per channel, so a channel can run on its own duration and curve.
+The popover's slide depends on which side of its trigger it opens: `(0.5 - anchor.x) * 4` across and
+`(0.5 - anchor.y) * 8` down, in px. The data holds the common case, a popover under its trigger: 4px.
 
-```css
-.exo-motion-list-stagger { animation: exo-list-stagger-0 var(--exo-dur-arrive) var(--exo-ease-out) both, exo-list-stagger-1 var(--exo-dur-arrive) var(--exo-ease-out) both;
-  animation-delay: calc(min(var(--exo-index, 0), 7) * var(--exo-stagger)); }
-```
-
-Set `--exo-index` on each item. The generated CSS does exactly this; see `dist/exo.css`.
-
-## Containers: menus, popovers and tooltips (owner, 2026-11-07)
-
-A menu, dropdown, popover, context menu or tooltip animates its container only: one fade and scale, 0.96 to 1 on the
-base time (`--exo-dur-base`), from the trigger's side (`transform-origin`). The same keyframes as the popover
-(DECISIONS.md row 24); the container's own `scale` property, so it never fights a position set by `transform`.
-
-Its rows, icons and text do not animate on their own: no stagger, no per-item fade or slide. Staggers are for large
-page-level entrances only (a room's first load, onboarding). Sheets are not in this rule: they keep row 23 (scale only,
-the glass never faded whole), and their parts arrive with the sheet, not in turn.
-
-The trigger's side is set by the shared positioning helper, once for every popup: it writes `data-origin` (for example
-`top-left`, `bottom-right`) from where the popup was placed against its trigger, and CSS maps it to `transform-origin`.
+## In CSS
 
 ```css
-.exo-menu { transform-origin: top left; animation: exo-menu-in var(--exo-dur-base) var(--exo-ease-out) backwards; }
-@keyframes exo-menu-in { from { opacity: 0; scale: 0.96; } }
+.exo-motion-sheet { animation: exo-sheet-0 var(--exo-spring-smooth-dur) var(--exo-spring-smooth) both, ...; }
+.exo-motion-rise { ...; animation-delay: calc(var(--exo-index, 0) * var(--exo-stagger)); }
 ```
 
-## GPUI
+Set `--exo-index` on each item that rises in turn. The reduced variants are under `@media (prefers-reduced-motion:
+reduce)` and `:root[data-exo-motion="reduce"]`; loops pause under `html[data-exo-inactive="true"]`.
 
-In exo-ui-kit, a motion is data plus a tween, not a CSS transition. `named::SHEET` gives the channels; the view keeps the
-moving value on `Motion`:
+## In Rust
 
 ```rust
-use exo_design::tokens::{self as t, named, Curve, Prop};
+use exo_tokens::{named, stagger_delay, Curve, SPRING_SMOOTH};
 
-// On open: play the sheet's scale channel over the settle time (260ms), on the spring.
-let ch = named::SHEET.channels[0];          // Prop::Scale, 0.98 to 1.0, SETTLE, Curve::Spring
-motion.to_from("sheet", ch.from, ch.to, ch.duration, ch.curve); // Motion takes curves from tokens (see GPUI.md)
-
-// Reduced motion: the same channel, or none. Duration zero lands at once.
-let channels = if motion.reduced { named::SHEET.reduced } else { named::SHEET.channels };
+let ch = named::SHEET.channels[0]; // Prop::Scale, 0.965 to 1.0, Curve::Spring(SPRING_SMOOTH)
+let delay = stagger_delay(&named::RISE, 3); // 0.12 seconds
+let x = SPRING_SMOOTH.at(0.1); // where a unit step is 0.1s in
 ```
-
-`Curve::at(x)` evaluates a curve at progress `x`; `stagger_delay(&named::LIST_STAGGER, index)` gives an item's delay;
-`named::ALL` lists the eight. The tests in `exo_tokens.rs` check that curves land on their ends, the spring overshoots
-at most 1%, small curves never overshoot, and reduced variants never move.
