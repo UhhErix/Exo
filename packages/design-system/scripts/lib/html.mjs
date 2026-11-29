@@ -89,7 +89,7 @@ function controls() {
 }
 
 function icons() {
-  return `<section><h2>Icons</h2><p class="lede">Exo Launcher draws Keyline Icons v3 Rounded in its native UI (a 1.3 line on the 24 grid under 24px, 1.5 from 24px) and Lucide in classic React. The samples here are the Tabler outlines kept in <code>icons/</code>, drawn at Keyline's line.</p>
+  return `<section><h2>Icons</h2><p class="lede">Keyline Icons v3 Rounded (MIT), as Exo Launcher draws them: a 1.3 line on the 24 grid under 24px, 1.5 from 24px, round ends. The samples are exported from exo-kit's <code>icons.rs</code> into <code>icons/</code>.</p>
   <div class="icons">${ICON_NAMES.map((n) => `<figure>${icon(n, 'exo-icon--large')}<figcaption>${esc(n)}</figcaption></figure>`).join('')}</div></section>`
 }
 
