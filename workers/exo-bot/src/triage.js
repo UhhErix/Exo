@@ -5,7 +5,7 @@
 
 const QUESTION = /(\?|^(how|what|why|where|when|which|who|can|could|does|do|is|are|will|should|help)\b)/i;
 const TOPIC =
-  /\b(exo|launcher|cinema|steam|epic|gog|riot|xbox|spotify|apple music|youtube music|driver|gpu|hdr|shader|upscal|mouse|install|updat(?:e|es|ing)|download|crash|bug|error|jellyfin|mpv|dolby|sign ?in|account)\b/i;
+  /\b(exo|launcher|cinema|steam|epic|gog|riot|xbox|spotify|apple music|youtube music|driver|gpu|hdr|shader|upscal|mouse|install|updat(?:e|es|ing)|download|crash|bug|error|jellyfin|lib?mpv|playstream|artcnn|dolby|buffering|subtitles?|sign ?in|account)\b/i;
 const BUG =
   /\b(bug|crash(?:es|ed|ing)?|freez(?:e|es|ing)|froze|broken|doesn'?t work|does not work|not working|won'?t (?:open|start|launch|load|install|update)|black screen|error|stuck|fails?)\b/i;
 const IDEA = /\b(idea|suggestion|suggest|feature request|would be (?:nice|great|cool|good)|please add|could you add|should add|wish)\b/i;
