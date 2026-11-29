@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Renders tokens/tokens.json into dist/: exo.css (the website: no glass), exo-glass.css (the apps' glass, for the
-// HTML prototypes and the style page only), exo_tokens.rs (GPUI) and index.html (the living style page).
+// Renders tokens/tokens.json into dist/: exo.css (the website: no glass), exo-glass.css (Liquid Glass, for the
+// HTML prototypes and the style page only), exo_tokens.rs (plain Rust consts named as Exo Launcher's native kit
+// names them) and index.html (the living style page).
 // npm run build writes them; npm run check fails if they are out of date.
 import fs from 'node:fs'
 import path from 'node:path'

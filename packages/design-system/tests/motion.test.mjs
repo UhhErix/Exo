@@ -1,116 +1,96 @@
-// The named motions: exactly the eight every app uses. Large surfaces spring (damped 0.85, settle 260ms, overshoot at
-// most 1%); small controls ease out and never overshoot. Each motion has a reduced variant that never moves anything.
+// The named motions are how Exo Launcher's native kit moves (exo-kit/src/components.rs and the Rune primitives it
+// calls). Everything moves on the launcher's springs, which never overshoot; each motion has a reduced variant that
+// only fades or lands at once.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { loadTokens, resolve } from '../scripts/lib/tokens.mjs'
+import { loadTokens, resolve, springAt, springCss } from '../scripts/lib/tokens.mjs'
 
 const t = resolve(loadTokens())
 const motions = new Map([...t].filter(([, v]) => v.type === 'motion').map(([p, v]) => [p.replace(/^motion\.named\./, ''), v.value]))
-const SPATIAL = new Set(['scale', 'scaleX', 'translateX', 'translateY', 'translateXPercent'])
-const BASE = t.get('motion.duration.base').value
-const LARGE = ['card-morph', 'page-enter', 'sheet']
-const SMALL = ['press', 'hover-lift', 'toast', 'list-stagger', 'progress']
+const spring = (n) => t.get(`motion.spring.${n}`).value.value
+const SPATIAL = new Set(['scale', 'scaleX', 'translateX', 'translateY', 'translateXPercent', 'rotate'])
+const all = (m) => [...m.channels, ...m.leave, ...(m.scrim ?? [])]
+const same = (c, n) => c.curve.type === 'spring' && JSON.stringify(c.curve.value) === JSON.stringify(spring(n))
 
-const allChannels = (m) => [...m.channels, ...m.leave, ...(m.loops ?? []), ...(m.scrim ?? [])]
-
-test('exactly the eight named motions, in order', () => {
-  assert.deepEqual([...motions.keys()], ['press', 'hover-lift', 'page-enter', 'card-morph', 'list-stagger', 'sheet', 'toast', 'progress'])
+test('the named motions, in order', () => {
+  assert.deepEqual([...motions.keys()], ['press', 'row-press', 'popover', 'sheet', 'rise', 'progress', 'spin'])
 })
 
-test('every motion has a reduced-motion variant', () => {
-  for (const [name, m] of motions) {
-    assert.ok(m.reduced, `${name}: no reduced variant`)
-    assert.ok(Array.isArray(m.reduced.channels) && Array.isArray(m.reduced.leave), `${name}: reduced lists missing`)
+test('the springs are the launcher\'s: press 90 to intro 320ms, all bounce 0', () => {
+  const want = { press: 90, quick: 120, base: 160, snappy: 180, popover: 190, move: 220, smooth: 260, flight: 300, intro: 320 }
+  for (const [n, d] of Object.entries(want)) assert.deepEqual(spring(n), { duration: d, bounce: 0 }, n)
+})
+
+test('a critically damped spring never overshoots and never turns back', () => {
+  for (const n of ['press', 'quick', 'base', 'snappy', 'popover', 'move', 'smooth', 'flight', 'intro']) {
+    let prev = 0
+    for (let i = 0; i <= 2000; i++) {
+      const { x } = springAt(spring(n), (i / 2000) * 0.6)
+      assert.ok(x <= 1 + 1e-9, `${n} overshoots at ${x}`)
+      assert.ok(x >= prev - 1e-12, `${n} turns back`)
+      prev = x
+    }
   }
 })
 
-test('reduced motion never slides, grows, springs, flies or loops (DESIGN.md › Reduce)', () => {
+test('the CSS table of a spring starts at 0, ends at 1 and runs over its settling time', () => {
+  const { values, ms } = springCss(spring('base'))
+  assert.equal(values[0], 0)
+  assert.equal(values.at(-1), 1)
+  assert.ok(ms > 160 && ms < 400, `base settles in ${ms}ms`)
+  assert.ok(values.every((v, i) => i === 0 || v >= values[i - 1]), 'table turns back')
+})
+
+test('stagger is 40ms and a spinner turns every 1.2s', () => {
+  assert.equal(t.get('motion.stagger').value, 40)
+  assert.equal(t.get('motion.activityPeriod').value, 1200)
+  assert.equal(motions.get('rise').stagger, 40)
+  assert.deepEqual(motions.get('spin').loops.map((l) => [l.prop, l.duration]), [['rotate', 1200]])
+})
+
+test('a press gives way at once to 0.97 (a row to 0.985) and not at all under reduced motion', () => {
+  for (const [name, to] of [['press', 0.97], ['row-press', 0.985]]) {
+    const m = motions.get(name)
+    assert.equal(m.kind, 'state')
+    assert.equal(m.trigger, 'active')
+    assert.deepEqual(m.channels.map((c) => [c.prop, c.to, c.duration]), [['scale', to, 0]])
+    assert.deepEqual(m.reduced.channels, [])
+  }
+})
+
+test('glass that floats is there from its first frame and fades only as it leaves', () => {
+  for (const name of ['popover', 'sheet']) {
+    const m = motions.get(name)
+    assert.ok(m.channels.every((c) => c.prop !== 'opacity'), `${name} fades its glass in`)
+    assert.ok(m.leave.some((c) => c.prop === 'opacity'), `${name} does not fade out`)
+    assert.ok(m.leave.every((c) => same(c, 'quick')), `${name} leaves on the quick spring`)
+  }
+  assert.ok(motions.get('popover').channels.every((c) => same(c, 'base')))
+  assert.ok(motions.get('sheet').channels.every((c) => same(c, 'smooth')))
+  assert.ok(motions.get('sheet').scrim.every((c) => same(c, 'base')))
+})
+
+test('reduced motion never slides, grows or loops', () => {
   for (const [name, m] of motions) {
-    for (const c of [...m.reduced.channels, ...m.reduced.leave]) {
-      if (c.duration === 0) continue // an instant change is not motion
-      assert.ok(!SPATIAL.has(c.prop), `${name}: reduced ${c.prop} moves over ${c.duration}ms`)
-      assert.notEqual(c.curve.type, 'spring', `${name}: reduced variant springs`)
+    for (const c of [...m.reduced.channels, ...m.reduced.leave, ...(m.reduced.scrim ?? [])]) {
+      if (c.curve.type !== 'spring' && c.duration === 0) continue
+      assert.ok(!SPATIAL.has(c.prop), `${name}: reduced ${c.prop} moves`)
     }
     assert.equal((m.reduced.loops ?? []).length, 0, `${name}: reduced variant loops`)
   }
 })
 
-test('reduced durations are never longer than the base time', () => {
+test('every channel but a loop or an instant change rides an Exo spring', () => {
+  const exo = new Set(['press', 'quick', 'base', 'snappy', 'popover', 'move', 'smooth', 'flight', 'intro'].map((n) => JSON.stringify(spring(n))))
   for (const [name, m] of motions) {
-    for (const c of [...m.reduced.channels, ...m.reduced.leave]) {
-      assert.ok(c.duration <= BASE, `${name}: reduced ${c.duration}ms is longer than base ${BASE}ms`)
+    if (m.kind === 'state') continue
+    for (const c of all(m)) {
+      if (c.curve.type !== 'spring') { assert.equal(c.duration, 0, `${name}: ${c.prop} is neither sprung nor instant`); continue }
+      assert.ok(exo.has(JSON.stringify(c.curve.value)), `${name}: ${c.prop} on a spring that is not Exo's`)
     }
   }
 })
 
-test('large surfaces spring: damped at 0.85, settle 260ms, and the spring overshoots at most 1%', () => {
-  const spring = t.get('motion.curve.spring').value
-  assert.equal(spring.type, 'spring')
-  assert.ok(spring.value.overshoot > 0 && spring.value.overshoot <= 0.01, `overshoot ${spring.value.overshoot}`)
-  for (const name of LARGE) {
-    const springs = allChannels(motions.get(name)).filter((c) => c.curve.type === 'spring')
-    assert.ok(springs.length > 0, `${name} does not spring`)
-    for (const c of springs) assert.equal(c.duration, 260, `${name}: spring over ${c.duration}ms`)
-  }
-})
-
-test('only the three large surfaces spring (card morph, page enter, sheet)', () => {
-  for (const [name, m] of motions) {
-    const springs = allChannels(m).filter((c) => c.curve.type === 'spring')
-    assert.equal(springs.length > 0, LARGE.includes(name), `${name}: spring use is ${springs.length > 0}`)
-  }
-})
-
-test('small controls never overshoot: ease-out curves with control points in [0,1]', () => {
-  for (const name of SMALL) {
-    for (const c of allChannels(motions.get(name))) {
-      assert.notEqual(c.curve.type, 'spring', `${name} springs`)
-      const [, y1, , y2] = c.curve.value
-      assert.ok(y1 >= 0 && y1 <= 1 && y2 >= 0 && y2 <= 1, `${name}: control points leave [0,1] (${y1}, ${y2})`)
-    }
-  }
-})
-
-test('small durations: press 90, hover lift 120, toast 160, list stagger 280 with 24ms steps, progress 300', () => {
-  assert.equal(motions.get('press').channels[0].duration, 90)
-  assert.equal(motions.get('hover-lift').channels[0].duration, 120)
-  assert.equal(motions.get('toast').channels[0].duration, 160)
-  const list = motions.get('list-stagger')
-  assert.equal(list.channels[0].duration, 280)
-  assert.equal(list.stagger, 24)
-  assert.equal(list.staggerCap, 7)
-  assert.equal(motions.get('progress').channels[0].duration, 300)
-})
-
-test('a press gives way to 0.97 and nothing else, and does not give way under reduced motion', () => {
-  const press = motions.get('press')
-  assert.equal(press.kind, 'state')
-  assert.equal(press.trigger, 'active')
-  assert.equal(press.channels.length, 1)
-  assert.equal(press.channels[0].prop, 'scale')
-  assert.equal(press.channels[0].to, 0.97)
-  assert.equal(press.channels[0].duration, 90)
-  assert.equal(press.leave[0].duration, 120)
-  assert.deepEqual(press.reduced.channels, [])
-})
-
-test('list stagger: 24ms apart, the eighth and later together', () => {
-  const s = motions.get('list-stagger')
-  assert.equal(s.stagger, 24)
-  assert.equal(s.staggerCap, 7)
-  assert.equal(s.reduced.stagger ?? 0, 0)
-})
-
-test('a glass sheet settles by its size alone (its glass never fades whole, DESIGN.md › Motion › Appear)', () => {
-  const sheet = motions.get('sheet')
-  assert.ok(sheet.channels.every((c) => c.prop !== 'opacity'), 'sheet fades its own glass')
-})
-
-test('progress: the fill eases out over 300ms; its sheen and glide loop and pause unfocused', () => {
-  const p = motions.get('progress')
-  assert.equal(p.channels[0].curve.type, 'cubicBezier')
-  assert.deepEqual(p.channels[0].curve.value, [0.23, 1, 0.32, 1])
-  assert.equal(p.channels[0].duration, 300)
-  assert.deepEqual(p.loops.map((l) => l.duration), [1600, 1400])
-  assert.equal(p.pauseWhenInactive, true)
+test('loops pause while the window is not focused', () => {
+  for (const name of ['progress', 'spin']) assert.equal(motions.get(name).pauseWhenInactive, true, name)
 })
