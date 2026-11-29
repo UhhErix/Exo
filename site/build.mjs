@@ -1,7 +1,7 @@
 // npm run build. Encodes 16:9 pictures into responsive AVIFs + OG JPEGs, hashes font/css/js into public/assets/,
 // builds every HTML page, fetches live changelogs for /<app>/changelog.html, and writes public/_headers.
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import sharp from 'sharp'
 import { SECURITY_HEADERS } from './src/headers.js'
@@ -26,11 +26,6 @@ const AVIF = { quality: 52, effort: 6, chromaSubsampling: '4:4:4' }
 mkdirSync(ASSETS, { recursive: true })
 mkdirSync('public/legal', { recursive: true })
 
-// Ensure site/src/exoline.woff2 is copied if only present in packages/design-system/fonts/out/
-if (!existsSync('src/exoline.woff2') && existsSync('../packages/design-system/fonts/out/Exoline-Variable.woff2')) {
-  copyFileSync('../packages/design-system/fonts/out/Exoline-Variable.woff2', 'src/exoline.woff2')
-}
-
 const hash = (...parts) => parts.reduce((h, part) => h.update(part), createHash('sha256')).digest('hex').slice(0, 10)
 const wanted = new Set()
 
@@ -41,8 +36,9 @@ function asset(stem, ext, data) {
   return name
 }
 
-const font = asset('exoline', 'woff2', readFileSync('src/exoline.woff2'))
-const css = asset('site', 'css', readFileSync('src/site.css', 'utf8').replace('exoline.woff2', font))
+// Geist, from the design system: the same v1.8.1 file Exo Launcher ships.
+const font = asset('geist', 'woff2', readFileSync('../packages/design-system/dist/fonts/Geist-Variable.woff2'))
+const css = asset('site', 'css', readFileSync('src/site.css', 'utf8').replace('geist.woff2', font))
 const js = asset('site', 'js', readFileSync('src/site.js'))
 
 const srcsets = new Map()

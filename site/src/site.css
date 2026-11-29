@@ -1,7 +1,7 @@
-/* getexo.app — Pure Void OLED black, Exoline variable type, hairline separators, solid white active states. No translucent glass panels. */
+/* getexo.app — Pure Void OLED black, Geist variable type, hairline separators, solid white active states. No translucent glass panels. */
 @font-face {
-  font-family: 'Exoline';
-  src: url('exoline.woff2') format('woff2');
+  font-family: 'Geist';
+  src: url('geist.woff2') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
@@ -26,7 +26,7 @@
   --radius-frame: 20px;
   --radius-sheet: 24px;
   --radius-pill: 999px;
-  --font: 'Exoline', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
   --size-display: clamp(2.65rem, 6.4vw, 5.4rem);
   --size-split: clamp(2.35rem, 4.6vw, 4.15rem);
