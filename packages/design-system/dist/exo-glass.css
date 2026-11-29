@@ -1,46 +1,100 @@
-/* Exo design system: the apps' Liquid Glass (HTML prototypes and the style page only; the website never loads it). Generated from tokens/tokens.json by scripts/build.mjs. Do not edit. */
+/* Exo design system: Liquid Glass (HTML prototypes and the style page only; the website never loads it). Generated from tokens/tokens.json by scripts/build.mjs. Do not edit. */
 :root {
-  --exo-rim: rgb(255 255 255 / 0.14);
-  --exo-rim-pressed: rgb(255 255 255 / 0.08);
-  --exo-glass-hover: rgb(255 255 255 / 0.06);
-  --exo-glass-selected: rgb(255 255 255 / 0.07);
-  --exo-glass-pressed: rgb(255 255 255 / 0.12);
-  --exo-panel-hover: rgb(255 255 255 / 0.07);
-  --exo-panel-selected: rgb(255 255 255 / 0.1);
-  --exo-panel-pressed: rgb(255 255 255 / 0.14);
-  --exo-glass-clear: rgb(0 0 0 / 0);
-  --exo-glass-overlay: rgb(0 0 0 / 0.36);
-  --exo-shadow-color: rgb(0 0 0 / 0.5);
-  --exo-shadow-words-color: rgb(0 0 0 / 0.45);
-  --exo-text-glass-secondary: #e4e4e4;
-  --exo-text-panel-secondary: #dcdcdc;
-  --exo-glass-small: blur(10px) brightness(0.62) contrast(1) saturate(1.8);
-  --exo-glass-large: blur(20px) brightness(0.66) contrast(1) saturate(1.8);
-  --exo-glass-menu: blur(20px) brightness(0.66) contrast(1) saturate(1.8);
-  --exo-glass-pane: blur(14px) brightness(0.62) contrast(1) saturate(1.8);
-  --exo-glass-plate: blur(10px) brightness(0.34) contrast(0.9) saturate(1.6);
-  --exo-shadow-raised: 0px 0px 40px 0px rgb(0 0 0 / 0.5);
-  --exo-shadow-words: 0px 1px 2px 0px rgb(0 0 0 / 0.45);
-  --exo-glass-rim-width: 1px;
+  --exo-glass-control-fill: rgb(0 0 0 / 0.54);
+  --exo-glass-panel-fill: rgb(0 0 0 / 0.76);
+  --exo-glass-plate-fill: rgb(0 0 0 / 0.72);
+  --exo-glass-still-control: rgb(8 8 8 / 0.94);
+  --exo-glass-still-panel: rgb(4 4 4 / 0.97);
+  --exo-glass-rim-top: rgb(255 255 255 / 0.11);
+  --exo-glass-rim-bottom: rgb(255 255 255 / 0.03);
+  --exo-glass-rim: rgb(255 255 255 / 0.075);
+  --exo-glass-bar: blur(6px) saturate(1.45);
+  --exo-glass-bar-tint: rgb(0 0 0 / 0.46);
+  --exo-glass-bar-rim-top: rgb(255 255 255 / 0.42);
+  --exo-glass-bar-rim-side: rgb(255 255 255 / 0.13);
+  --exo-glass-bar-rim-bottom: rgb(255 255 255 / 0.16);
+  --exo-glass-bar-sheen: linear-gradient(rgb(255 255 255 / 0.03), transparent 42%);
+  --exo-glass-bar-still: rgb(8 8 8 / 0.94);
+  --exo-glass-control: blur(5.5px) saturate(1.45);
+  --exo-glass-control-tint: rgb(0 0 0 / 0.46);
+  --exo-glass-control-rim-top: rgb(255 255 255 / 0.4);
+  --exo-glass-control-rim-side: rgb(255 255 255 / 0.12);
+  --exo-glass-control-rim-bottom: rgb(255 255 255 / 0.15);
+  --exo-glass-control-sheen: linear-gradient(rgb(255 255 255 / 0.025), transparent 42%);
+  --exo-glass-control-still: rgb(8 8 8 / 0.94);
+  --exo-glass-menu: blur(14px) saturate(1.45);
+  --exo-glass-menu-tint: rgb(0 0 0 / 0.66);
+  --exo-glass-menu-rim-top: rgb(255 255 255 / 0.36);
+  --exo-glass-menu-rim-side: rgb(255 255 255 / 0.11);
+  --exo-glass-menu-rim-bottom: rgb(255 255 255 / 0.14);
+  --exo-glass-menu-sheen: linear-gradient(rgb(255 255 255 / 0.025), transparent 28%);
+  --exo-glass-menu-still: rgb(4 4 4 / 0.97);
+  --exo-glass-panel: blur(17px) saturate(1.4);
+  --exo-glass-panel-tint: rgb(0 0 0 / 0.7);
+  --exo-glass-panel-rim-top: rgb(255 255 255 / 0.34);
+  --exo-glass-panel-rim-side: rgb(255 255 255 / 0.1);
+  --exo-glass-panel-rim-bottom: rgb(255 255 255 / 0.13);
+  --exo-glass-panel-sheen: linear-gradient(rgb(255 255 255 / 0.02), transparent 25%);
+  --exo-glass-panel-still: rgb(4 4 4 / 0.97);
+  --exo-glass-clear-media: blur(3.5px) saturate(1.5);
+  --exo-glass-clear-media-tint: rgb(0 0 0 / 0.41);
+  --exo-glass-clear-media-rim-top: rgb(255 255 255 / 0.46);
+  --exo-glass-clear-media-rim-side: rgb(255 255 255 / 0.14);
+  --exo-glass-clear-media-rim-bottom: rgb(255 255 255 / 0.17);
+  --exo-glass-clear-media-sheen: linear-gradient(rgb(255 255 255 / 0.02), transparent 40%);
+  --exo-glass-clear-media-still: rgb(8 8 8 / 0.94);
+  --exo-glass-container-spacing: 10px;
 }
 
-/* Liquid Glass: clear and toned over what is behind, inside one even line. Small glass casts no shadow. */
+/* Glass only on what floats and on the controls; the page and its panels stay black. `.exo-glass` is a control. */
 .exo-glass {
   position: relative;
-  background-color: var(--exo-glass-clear);
-  backdrop-filter: var(--exo-glass-small);
-  box-shadow: inset 0 0 0 var(--exo-glass-rim-width) var(--exo-rim);
+  background-color: var(--exo-glass-control-tint);
+  background-image: var(--exo-glass-control-sheen);
+  backdrop-filter: var(--exo-glass-control);
+  box-shadow: inset 0 1px 0 0 var(--exo-glass-control-rim-top), inset 0 -1px 0 0 var(--exo-glass-control-rim-bottom), inset 0 0 0 1px var(--exo-glass-control-rim-side);
 }
-.exo-glass:hover { background-color: var(--exo-glass-hover); }
-.exo-glass:active { background-color: var(--exo-glass-pressed); }
-/* Large glass floats: the overlay over a thicker blur, a raised shadow, the same one line. */
-.exo-glass--large, .exo-glass--menu {
+.exo-glass--bar {
   position: relative;
-  background-color: var(--exo-glass-overlay);
-  backdrop-filter: var(--exo-glass-large);
-  box-shadow: var(--exo-shadow-raised), inset 0 0 0 var(--exo-glass-rim-width) var(--exo-rim);
+  background-color: var(--exo-glass-bar-tint);
+  background-image: var(--exo-glass-bar-sheen);
+  backdrop-filter: var(--exo-glass-bar);
+  box-shadow: inset 0 1px 0 0 var(--exo-glass-bar-rim-top), inset 0 -1px 0 0 var(--exo-glass-bar-rim-bottom), inset 0 0 0 1px var(--exo-glass-bar-rim-side);
 }
-.exo-glass--large:hover, .exo-glass--menu:hover { background-image: linear-gradient(var(--exo-panel-hover), var(--exo-panel-hover)); }
-.exo-glass--large:active, .exo-glass--menu:active { background-image: linear-gradient(var(--exo-panel-pressed), var(--exo-panel-pressed)); }
-.exo-glass--pane { position: relative; backdrop-filter: var(--exo-glass-pane); box-shadow: inset 0 0 0 var(--exo-glass-rim-width) var(--exo-rim); }
-.exo-glass--plate { position: relative; backdrop-filter: var(--exo-glass-plate); box-shadow: inset 0 0 0 var(--exo-glass-rim-width) var(--exo-rim); }
+.exo-glass--control {
+  position: relative;
+  background-color: var(--exo-glass-control-tint);
+  background-image: var(--exo-glass-control-sheen);
+  backdrop-filter: var(--exo-glass-control);
+  box-shadow: inset 0 1px 0 0 var(--exo-glass-control-rim-top), inset 0 -1px 0 0 var(--exo-glass-control-rim-bottom), inset 0 0 0 1px var(--exo-glass-control-rim-side);
+}
+.exo-glass--menu {
+  position: relative;
+  background-color: var(--exo-glass-menu-tint);
+  background-image: var(--exo-glass-menu-sheen);
+  backdrop-filter: var(--exo-glass-menu);
+  box-shadow: inset 0 1px 0 0 var(--exo-glass-menu-rim-top), inset 0 -1px 0 0 var(--exo-glass-menu-rim-bottom), inset 0 0 0 1px var(--exo-glass-menu-rim-side);
+}
+.exo-glass--panel {
+  position: relative;
+  background-color: var(--exo-glass-panel-tint);
+  background-image: var(--exo-glass-panel-sheen);
+  backdrop-filter: var(--exo-glass-panel);
+  box-shadow: inset 0 1px 0 0 var(--exo-glass-panel-rim-top), inset 0 -1px 0 0 var(--exo-glass-panel-rim-bottom), inset 0 0 0 1px var(--exo-glass-panel-rim-side);
+}
+.exo-glass--clear-media {
+  position: relative;
+  background-color: var(--exo-glass-clear-media-tint);
+  background-image: var(--exo-glass-clear-media-sheen);
+  backdrop-filter: var(--exo-glass-clear-media);
+  box-shadow: inset 0 1px 0 0 var(--exo-glass-clear-media-rim-top), inset 0 -1px 0 0 var(--exo-glass-clear-media-rim-bottom), inset 0 0 0 1px var(--exo-glass-clear-media-rim-side);
+}
+/* More contrast and forced colours: glass goes solid, as Rune does. */
+@media (prefers-contrast: more), (forced-colors: active) {
+  .exo-glass { backdrop-filter: none; background-image: none; background-color: var(--exo-glass-control-still); }
+  .exo-glass--bar { backdrop-filter: none; background-image: none; background-color: var(--exo-glass-bar-still); }
+  .exo-glass--control { backdrop-filter: none; background-image: none; background-color: var(--exo-glass-control-still); }
+  .exo-glass--menu { backdrop-filter: none; background-image: none; background-color: var(--exo-glass-menu-still); }
+  .exo-glass--panel { backdrop-filter: none; background-image: none; background-color: var(--exo-glass-panel-still); }
+  .exo-glass--clear-media { backdrop-filter: none; background-image: none; background-color: var(--exo-glass-clear-media-still); }
+}

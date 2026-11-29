@@ -16,7 +16,7 @@ Open owner decisions are marked **[DECISION]**. The copy below uses the neutral 
 ## Exo (the family)
 
 - **Line:** Exo is three Windows 11 apps for games, films and the web, with no Exo account and no ads.
-- **Paragraph:** Exo makes Exo Launcher for games, Discord and music, Exo Cinema for Jellyfin films and shows, and Exo Browser for private browsing. They share one look (Void black, Liquid Glass, Geist type, Tabler icons). Each installs for your Windows user, with no administrator rights, and updates from Exo's own address. None needs an Exo account, and none shows ads.
+- **Paragraph:** Exo makes Exo Launcher for games, Discord and music, Exo Cinema for Jellyfin films and shows, and Exo Browser for private browsing. They share one look (Void black, Liquid Glass, Geist type, Keyline icons). Each installs for your Windows user, with no administrator rights, and updates from Exo's own address. None needs an Exo account, and none shows ads.
 
 ## Exo Launcher
 

@@ -29,12 +29,13 @@ test('rendering is deterministic', () => {
 test('the website CSS has no glass: no glass classes, no backdrop filter, no glass custom properties', () => {
   assert.ok(!out.css.includes('.exo-glass'), 'site CSS has a glass class')
   assert.ok(!out.css.includes('backdrop-filter'), 'site CSS filters a backdrop')
-  assert.ok(!/--exo-(glass|rim|panel-|shadow-raised|text-glass|text-panel)/.test(out.css), 'site CSS has a glass custom property')
+  assert.ok(!/--exo-glass/.test(out.css), 'site CSS has a glass custom property')
 })
 
 test('the glass CSS has every glass class and its tone, and no site-only rules', () => {
-  for (const cls of ['.exo-glass {', '.exo-glass--large', '.exo-glass--pane', '.exo-glass--plate']) assert.ok(out.glassCss.includes(cls), cls)
-  assert.ok(out.glassCss.includes('backdrop-filter: var(--exo-glass-small)'))
+  for (const cls of ['.exo-glass {', '.exo-glass--bar', '.exo-glass--control', '.exo-glass--menu', '.exo-glass--panel', '.exo-glass--clear-media']) assert.ok(out.glassCss.includes(cls), cls)
+  assert.ok(out.glassCss.includes('backdrop-filter: var(--exo-glass-control)'))
+  assert.ok(out.glassCss.includes('@media (prefers-contrast: more), (forced-colors: active)'), 'glass does not go solid in contrast themes')
   assert.ok(!out.glassCss.includes('.exo-motion-'), 'glass CSS carries motion')
 })
 
@@ -46,21 +47,26 @@ test('every token with a css name is defined in the website CSS or the glass CSS
   }
 })
 
-test('the site CSS has the eight motions, each with a reduced-motion variant', () => {
-  for (const name of ['press', 'hover-lift', 'page-enter', 'card-morph', 'list-stagger', 'sheet', 'toast', 'progress']) {
+test('the site CSS has the named motions, each with a reduced-motion variant', () => {
+  for (const name of ['press', 'row-press', 'popover', 'sheet', 'rise', 'progress', 'spin']) {
     assert.ok(out.css.includes(`.exo-motion-${name}`), `no class for ${name}`)
   }
   assert.ok(out.css.includes('@media (prefers-reduced-motion: reduce)'), 'no OS reduced-motion rule')
   assert.ok(out.css.includes('[data-exo-motion="reduce"]'), 'no Exo reduced-motion rule')
-  assert.ok(out.css.includes('@font-face') && out.css.includes('fonts/Geist-Variable.woff2'), 'Geist not referenced')
+  for (const file of ['Geist-Variable.woff2', 'Geist-Italic-Variable.woff2', 'GeistMono-Variable.woff2']) {
+    assert.ok(out.css.includes(`fonts/${file}`), `${file} not referenced`)
+    assert.ok(fs.existsSync(path.join(root, 'dist/fonts', file)), `dist/fonts/${file} missing`)
+  }
+  assert.ok(out.css.includes('--exo-spring-base: linear(0, '), 'springs are not baked into linear()')
 })
 
 test('under reduced motion, every rule with an animation either stops or fades', () => {
   const reduced = out.css.slice(out.css.indexOf('@media (prefers-reduced-motion: reduce)'))
-  assert.ok(reduced.includes('animation: none'), 'card-morph does not stop under reduced motion')
+  assert.ok(reduced.includes('animation: none'), 'the loops do not stop under reduced motion')
   const block = reduced.slice(0, reduced.indexOf(':root[data-exo-motion'))
   assert.ok(!/translate: (?!0px 0px)[^;]+/.test(block), 'reduced block translates something')
   assert.ok(!/scale: (?!1[;\s])[^;]+/.test(block), 'reduced block scales something')
+  assert.ok(!/rotate: (?!0deg)[^;]+/.test(block), 'reduced block turns something')
 })
 
 test('the style page loads the site CSS and the glass CSS, and names every motion', () => {

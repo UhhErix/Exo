@@ -100,13 +100,63 @@ export function contrastRatio(fg, bg) {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
 }
 
-// What a glass tone shows of an opaque backdrop: brightness, then contrast about mid grey, then its tint over it.
-// Backdrops here are neutral greys, so saturation changes nothing and is not applied.
+// What a glass tone shows of an opaque backdrop: its black tint laid over it. A flat backdrop looks the same blurred,
+// and the backdrops here are neutral greys, so frost and saturation change nothing and are not applied. Rune's lens
+// (refraction, bevel, specular) and any adaptive dimming are not modelled, so this is the plainest case.
 export function backdropThroughGlass(backdrop, glass) {
-  const clamp = (v) => Math.min(1, Math.max(0, v))
-  const c = glass.contrast ?? 1
-  const toned = (v) => clamp((clamp(v * glass.brightness) - 0.5) * c + 0.5)
-  const under = { r: toned(backdrop.r), g: toned(backdrop.g), b: toned(backdrop.b) }
   const tint = glass.tint
-  return compositeOver({ r: tint.components[0], g: tint.components[1], b: tint.components[2], a: tint.alpha }, under)
+  return compositeOver({ r: tint.components[0], g: tint.components[1], b: tint.components[2], a: tint.alpha }, backdrop)
+}
+
+// A spring as Rune defines it (rune-motion Spring::new(duration, bounce), SwiftUI's mapping): mass 1, omega = 2 pi /
+// duration, zeta = 1 - bounce (bounce >= 0) or 1 / (1 + bounce). duration is in ms here, as the tokens hold it.
+export function springParts({ duration, bounce }) {
+  const omega = (2 * Math.PI) / (duration / 1000)
+  const zeta = bounce >= 0 ? 1 - bounce : 1 / (1 + bounce)
+  return { omega, zeta }
+}
+
+// The unit step from rest: position and velocity t seconds after it starts.
+export function springAt(spring, t) {
+  const { omega: w, zeta: z } = springParts(spring)
+  if (Math.abs(z - 1) < 1e-9) {
+    const e = Math.exp(-w * t)
+    return { x: 1 - (1 + w * t) * e, v: w * w * t * e }
+  }
+  if (z < 1) {
+    const wd = w * Math.sqrt(1 - z * z)
+    const e = Math.exp(-z * w * t)
+    const c = Math.cos(wd * t)
+    const s = Math.sin(wd * t)
+    return { x: 1 - e * (c + ((z * w) / wd) * s), v: e * ((z * w) * (c + ((z * w) / wd) * s) - (-wd * s + z * w * c)) }
+  }
+  const q = w * Math.sqrt(z * z - 1)
+  const r1 = -z * w + q
+  const r2 = -z * w - q
+  const e1 = Math.exp(r1 * t)
+  const e2 = Math.exp(r2 * t)
+  return { x: 1 - (r2 * e1 - r1 * e2) / (r2 - r1), v: -(r2 * r1 * e1 - r1 * r2 * e2) / (r2 - r1) }
+}
+
+// Seconds until the step stays within eps of its target and its speed under 10 eps per second (Rune's
+// settling_duration), found on a 0.1ms grid.
+export function springSettle(spring, eps = 0.002) {
+  const dt = 0.0001
+  let last = 0
+  for (let t = 0; t < 10; t += dt) {
+    const { x, v } = springAt(spring, t)
+    if (Math.abs(1 - x) > eps || Math.abs(v) > eps * 10) last = t + dt
+  }
+  return last
+}
+
+// The spring baked into a CSS linear() easing and its duration, as Rune's Spring::css_linear does it: sampled at
+// 60 per second over the settling time (eps 0.002), values to three decimals.
+export function springCss(spring) {
+  const total = Math.max(springSettle(spring, 0.002), 1 / 60)
+  const n = Math.min(240, Math.max(2, Math.ceil(total * 60)))
+  const values = [0]
+  for (let i = 1; i < n; i++) values.push(Math.round(springAt(spring, (total * i) / n).x * 1000) / 1000)
+  values.push(1)
+  return { values, ms: Math.round(total * 1000) }
 }

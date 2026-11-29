@@ -40,7 +40,7 @@ const head = ({ title, description, path, ogSlot = 'launcher', ogDescription = d
 <link rel="canonical" href="${canonical}">
 ${noindex ? '<meta name="robots" content="noindex">\n' : ''}<meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#000000">
-<link rel="preload" href="/assets/exoline.0.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/geist.0.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.0.css">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { CHANGELOG_APPS, changelogUrl, renderChangelog, releases } from '../src/changelog.js'
 
 const ASSETS = {
-  font: 'exoline.aaaaaaaaaa.woff2',
+  font: 'geist.aaaaaaaaaa.woff2',
   css: 'site.bbbbbbbbbb.css',
   js: 'site.dddddddddd.js',
   og: 'og-launcher.cccccccccc.jpg',
@@ -44,7 +44,7 @@ test('the Verified/Checked note at the end of a bullet is dropped', () => {
 test('a page fills every placeholder and nothing else', () => {
   const page = renderChangelog(TEMPLATE, { app: 'launcher', name: 'Launcher', home: '/launcher' }, '## 1.0.0\n- Notes with {{app}} inside.\n', ASSETS)
   assert.ok(page.includes('<title>Exo Launcher changelog · Exo</title>'))
-  assert.ok(page.includes('/assets/exoline.aaaaaaaaaa.woff2'))
+  assert.ok(page.includes('/assets/geist.aaaaaaaaaa.woff2'))
   assert.ok(page.includes('/assets/site.bbbbbbbbbb.css'))
   assert.ok(page.includes('/assets/site.dddddddddd.js'))
   assert.ok(page.includes('/assets/og-launcher.cccccccccc.jpg'))

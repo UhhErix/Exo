@@ -1,72 +1,44 @@
-# What the Launcher redesign needs from exo-gpui
+# What the design needs from Rune
 
-> **Status (2026-11-10).** The "Stage" layouts this file names were rejected; the owner's shipping design stays, improved.
-> The renderer needs below still hold, **including no backdrop blur**: the Launcher is solid from 3.26 (no Liquid Glass;
-> a note written here on 2026-11-09 said the opposite and was wrong). Where a line names a Stage screen (the stage
-> cross-fade, the reel), read it as the shipping design's own equivalent (a hero or Continue card, the cover grid).
+Exo Launcher's native UI is drawn by Rune, Exo's fork `UhhErix/rune` (Rust, wgpu, DX12 on Windows), pinned by the
+launcher in `native-ui/Cargo.toml`. This is what the look in this package asks of the renderer, and where the launcher
+gets it today. Where a line says "not checked here", nobody has measured it for this file.
 
-Written 2026-11-09 by Claude (main session). The owner's instruction: the new design is what the GPUI port will be
-built in, so the fork should be optimized for exactly what the design uses, and not carry cost for what it doesn't.
-The design ("Stage": every room opens on its stage) is on the private canvas "Exo Design Language" and, once approved,
-will be written up in this repo. This file is the contract between that design and `Exo\exo-gpui`.
+## What the design uses constantly
 
-## The design uses these, constantly — they must be fast at 60–240 Hz and look perfect
+1. **Liquid Glass on what floats and on the controls.** Rune's `LiquidGlass`: frost (a backdrop blur), saturation, a
+   lens at the edge (refraction, bevel, dispersion), a rim lit along the top, a sheen, a specular light, a tint, and a
+   still fill for when glass is off. exo-kit sets one per surface in `glass.rs`. Glass shapes in one container merge
+   (`glass_container`, `GLASS_CONTAINER_SPACING`). Under more contrast or a contrast theme Rune draws the still fill;
+   reduced transparency keeps the glass (`glass.rs` tests). One frame draws at most 16 backdrop blurs
+   (`EXO_MAX_BACKDROP_BLURS`). Rows repeated down a scrolling list take no backdrop, so scrolling stays cheap.
+2. **Springs and transitions.** `Spring::new(duration, bounce)`, `SpringPair` for enter and leave, `Transition` with
+   separate insertion and removal effects (scale about an anchor, offset, opacity), `press_scale`, `hover_motion`,
+   `enter_delay` for a stagger, `LoopSpec` for loops (rotation, slide), and `matched(..).motion(..)` for art flying
+   between two places.
+3. **Reduce motion.** Rune turns a short spring into a fade under Reduce motion, and a press does not give way.
+4. **Rounded shapes and hairlines.** Radii 8, 14, 18, 24 and pills, continuous corners, rounded clips for art, one
+   hairline (white 6.5%), a 2px focus ring 2px outside (`focus_ring`).
+5. **Gradients.** Linear and radial gradients and a gradient border (the app icon plate in `icons.rs`). Large dark
+   gradients over art band on 8-bit and OLED panels unless dithered: not checked here.
+6. **Text.** Geist and Geist Mono from vercel/geist-font v1.8.1, embedded (`rune::text::with_fonts`), variable weight
+   300 to 700, italic, sizes scaled by the player's text size (0.75 to 1.5), tabular figures where numbers line up.
+7. **Icons.** Keyline Icons v3 Rounded as SVG bodies on a 24 grid (`rune::Icon`, `icon()`), a 1.3 line under 24px and
+   1.5 from 24px.
+8. **Long lists and many images.** Only mounted rows are built (`virtual_rows`), and every image cache is bounded by
+   decoded bytes (Rune's own rules). The launcher's memory on its Library is measured by `tools/measure-memory.ps1`.
+9. **Video and shared textures** (clips, Discord calls, screen share) inside rounded tiles: `rune-media` (D3D shared
+   textures on Windows).
+10. **Nothing at rest.** An idle window draws nothing; a loop stops asking for frames when its work ends, and loops
+    pause while Exo is not focused.
 
-1. **Full-bleed images with rounded clips.** A stage image the size of the window, covers in reels and walls
-   (radius 14–20), avatars (circles). Cross-fade between two window-sized images when the focused game changes, with a
-   small parallax translate. No frame may drop during the cross-fade.
-2. **Two-stop linear gradients as scrims over art** (left-to-right and top-to-bottom, black at 0–80%). They are large
-   and dark, so they must be **dithered**; banding on 8-bit and OLED panels is otherwise visible.
-3. **Solid rounded rectangles**: pills, circles, radii 10/14/16/20/24. Hairlines exactly one physical pixel at every
-   scale. One 2 px focus ring that travels.
-4. **Text.** Large light titles (48–92 px, weight 300) and small labels (12–17 px, weight 400–500) in Exo's own
-   typeface (working name Exoline; a stand-in until it passes review). Greyscale anti-aliasing (ClearType fringes on
-   OLED), sub-pixel positioning, correct kerning. Glyphs above about 64 px should be drawn as paths or from a separate
-   large-glyph cache so the atlas doesn't bloat.
-5. **Vector icons** from Exo's own set: 24-grid, 1.5 stroke, flat ends, round joins, at 16–24 px, crisp at 1×.
-   Some icons **morph** (play ↔ pause, mic ↔ muted with a drawn slash, dot → spinner → drawn check, heart fill):
-   this needs an animated-path element, not a swap of two bitmaps.
-6. **Springs on transform, opacity and one rectangle's size.** The selection pill glides between rooms; the focused
-   cover grows; a mini player grows into the Bar; a mini player **morphs into its card** (one rounded rectangle whose
-   width, height and radius animate on a single spring while its contents cross-fade); the Play pill flies into the
-   Bar as a shared element; rooms change with a 12 px drift and fade. All of this must run **without re-running layout
-   or re-rendering views**: paint-only translate/scale/opacity on retained elements, driven on the frame clock,
-   interruptible mid-flight.
-7. **Thin progress lines and rings** (2 px line along a capsule's edge; an arc around a small round art).
-8. **Virtualized reels and walls of images** with momentum scrolling, per-item focus scale, and a fade at the reel's
-   edge (a one-axis alpha mask or a scrim).
-9. **Video and shared-texture surfaces** (clips, Discord calls, screen share) inside rounded tiles and inside scrolling
-   content. (Shared textures: done on `exo/next`.)
-10. **An image pipeline with a memory budget**: decode off the main thread to the displayed size, keep one GPU copy,
-    release the CPU copy, evict by budget. (The benchmark measured about 400 MB for about 100 MB of cover pixels.)
-11. **WebView child windows above native content** for store sign-in, the music engines and payment pages.
-12. **Nothing at rest.** Zero frames and zero wake-ups when nothing moves; each window paced to its own monitor.
+## What stays outside Rune
 
-## The design does not use these — don't optimize for them, keep them out of hot paths
+- **Web pages.** Store sign-in, the music services' engines and payment pages stay in WebView2, in the .NET host,
+  which spawns `exo-ui.exe` and talks to it over a named pipe (`host-v1.json`).
+- **The host's own surfaces.** The FPS counter, the capture add-on's windows, native dialogs and the installer draw
+  with GDI and take `Geist-Variable.ttf`.
 
-- Backdrop blur / glass of any kind (the previous language's main cost). The fork's blur primitive can stay in the
-  tree behind a flag for other apps, but nothing in the Launcher should link it into the default frame path.
-- Box shadows, glows, text shadows.
-- Multi-stop, radial or conic gradients (rings are path arcs; washes are two-stop).
-- Grain, lens/refraction, blur filters, layer effects.
-- Light or dark themes, glass toggles: one palette, pure black.
+## The design does not use
 
-So from the fork survey (`misc\exo-gpui-forks-2026-11-09.md`): the liquid-glass lens, better-blur work, outside-clipped
-shadows and radial/conic gradients are **dropped**. Paint-only transforms, the IME fix, per-monitor pacing, animated
-images and the streaming-texture backend stay; edge-fade masks stay in the cheap one-axis form.
-
-## Work order this implies for the fork (after the current merge and pacing work lands)
-
-1. Paint-only transforms and opacity on retained elements, plus a spring/tween driver on the frame clock (the base of
-   every motion above). Then the rectangle morph (animated size and radius) and shared-element flights.
-2. Image pipeline memory: decode-to-size, single GPU copy, budgeted cache; cross-fade of two large images.
-3. Dithered two-stop gradients.
-4. Animated vector paths for icons; make icons a first-class element fed from the Exo icon set.
-5. Large-glyph rendering and greyscale smoothing; ship Exoline when it passes.
-6. A build of the Launcher UI with the blur path compiled out; measure the saving.
-
-## Benchmarks to add to exo-bench so each of these is a number
-
-Stage cross-fade while the reel scrolls; reel focus travel (cover scale plus ring glide); a mini player growing into
-the Bar and morphing into its card; a room change; the Play flight; idle with a song "playing" (only the progress
-line may draw, and at a low rate). Each records frame intervals against the monitor's refresh, CPU, and memory.
+Glass on content (rows, cards, lists) or glass on glass, light or dark themes, a switch to turn glass off.
