@@ -20,8 +20,7 @@ No dependencies: Node 22 or newer, and `rustc` for the Rust test (CI runs every 
 | `dist/exo-glass.css` | the style page and HTML prototypes of the app | Never loaded by the site. |
 | `dist/index.html` | a person reading the system | Generated from the same tokens; every motion is playable. |
 | `dist/fonts/` | the CSS | Geist, Geist italic and Geist Mono from vercel/geist-font v1.8.1 (OFL, licence included), the same files the launcher ships. |
-| `icons/` | the style page | Ten Tabler outline glyphs (MIT). The launcher draws Keyline Icons in native and Lucide in classic. |
-| `fonts/` | the website | Exoline, a modified Geist, and its build script. The launcher uses Geist. |
+| `icons/` | the style page | Ten Keyline Icons v3 Rounded glyphs (MIT, `icons/LICENSE-Keyline-Icons.txt`), exported from exo-kit's `icons.rs` (Keyline commit `bff62150`). |
 
 Documents: `DECISIONS.md` (every value and why), `docs/RUNE.md` (how the module maps to exo-kit), `docs/MOTION.md`
 (the springs and the named motions), `LANGUAGE-v3.md` (the rules behind the look), `RENDERER-NEEDS.md` (what the
@@ -32,7 +31,7 @@ design asks of Rune).
 - The page and its panels are Void black, `#000`. Every colour is a token.
 - Liquid Glass only on what floats and on the controls. Each glass blurs what is behind it and nothing else.
 - Geist everywhere. Type sizes 10, 12, 13, 15, 20, 28 and 32, scaled by the player's text size.
-- Hover is white at 7% in native (`HOVER_FILL`); classic React uses 10%.
+- Hover is white at 7% (`HOVER_FILL`): native is the single source, since the shipped app is native only and classic React (10%) runs only in a Debug build.
 - Everything moves on springs that never overshoot; Reduce motion only fades.
 - Sentence case. No emoji in chrome.
 

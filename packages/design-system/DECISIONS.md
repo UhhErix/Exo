@@ -27,7 +27,7 @@ tokens now hold exo-kit's values, checked const by const against `tokens.rs` and
 | --- | --- | --- |
 | Muted text | `#9d9d9d` | `#b4b4b4` (`fg_muted`, 10.1:1 on black) |
 | Faint text | `#868686` | `#9a9a9a` (`fg_faint`, 7.5:1) |
-| Hover | white 10% | white 7% (`hover_fill`). Classic React keeps 10% (`--hover-fill`). |
+| Hover | white 10% | white 7% (`hover_fill`). Native is the single source: the shipped app is native only, and classic React (10%, `--hover-fill`) runs only in a Debug build (owner, 2026-11-28). |
 | Pressed | white 13.3% | white 10% (`pressed_fill`) |
 | Selected | white 15% | white 10.5% (`selected_fill`) |
 | Track | white 17% | white 15% (`track_fill`) |
@@ -43,8 +43,8 @@ tokens now hold exo-kit's values, checked const by const against `tokens.rs` and
 | Type | sizes 10, 12, 13, 15, 20, 28, 32; titles 600 | the same sizes as nine `type_*` styles; page titles 650, first run 700 (Geist is variable) |
 | Motion | cubic curves (out, in-out), a spring damped at 0.85 (0.63% overshoot), durations 90 to 300ms, stagger 24ms | nine springs, `Spring::new(duration, 0.0)`, 90 to 320ms, that never overshoot; stagger 40ms; activity period 1.2s. Linear only for loops. |
 | Named motions | press, hover lift, page enter, card morph, list stagger, sheet, toast, progress | press, row press, popover, sheet, rise, progress, spin, read from exo-kit (`docs/MOTION.md`). A sheet settles from 0.965, not 0.98. |
-| Icons | Tabler outline, 1.875 line | Keyline Icons v3 Rounded in native (1.3 line under 24px, 1.5 from 24px); Lucide in classic. The Tabler files stay for the style page. |
-| Fonts | Geist upright only; Geist Mono not bundled | Geist, Geist italic and Geist Mono from vercel/geist-font v1.8.1, the launcher's own files |
+| Icons | Tabler outline, 1.875 line; ten Tabler glyphs in `icons/` | Keyline Icons v3 Rounded (1.3 line under 24px, 1.5 from 24px). The Tabler glyphs and their licence are deleted; `icons/` holds the same ten names exported from exo-kit's `icons.rs`, with Keyline's MIT licence. |
+| Fonts | Geist upright only; Geist Mono not bundled; Exoline (a modified Geist) in `fonts/` for the website | Geist, Geist italic and Geist Mono from vercel/geist-font v1.8.1, the launcher's own files. Geist everywhere is the product rule (owner, 2026-11-28): Exoline, its build script, licence and specimen are deleted, and the website loads Geist. |
 | Gone | | z-index scale, breakpoints, the 1920 by 1080 design size, shadows, glass grain: none is in exo-kit |
 
 ### Where the launcher disagrees with itself
@@ -61,12 +61,14 @@ The code was followed. Recorded so the launcher's documents can be fixed.
   press back on its own release spring (rune-motion `POP`, 0.25s, bounce 0.15). It is in the `press` motion as Rune's,
   not as an Exo token.
 
-### Contrast, measured
+### Open for the launcher: clear media contrast
 
 In the plainest model (the glass's black tint over pure white art, `tests/contrast.test.mjs`), white words measure 7.3:1
 on menu glass and 8.5:1 on panel glass, 3.5:1 on control and Bar glass (under the launcher's 4.5:1 warning line, over
 its 3:1 failure line), and 2.9:1 on clear media glass (under the failure line). Rune's lens and any adaptive dimming are
 not modelled, so on screen it can only be darker; clear media sits over art and video by design. Not checked on screen.
+The package keeps the launcher's value, as it follows the launcher (owner, 2026-11-28). Whether to raise the tint is
+for the launcher to decide.
 
 ## Other decisions
 
