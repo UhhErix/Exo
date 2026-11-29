@@ -1,24 +1,101 @@
 # Decisions
 
-Every value in `tokens/tokens.json` is here or has its source named. Where the audited sources disagreed, the majority
-of the CSS (Launcher, Cinema, Browser, ExoOS, the site) and exo-ui-kit's `exo-design` decide, unless the code itself
-contradicts the doc. Paths are relative to the Exo repos.
+Every value in `tokens/tokens.json` is Exo Launcher's, from its native kit `exo-kit`
+(`native-ui/crates/exo-kit/src/tokens.rs` and `glass.rs`, at Launcher 4.0.0), or is named below. The launcher's code
+is the source of truth: where this package and the launcher disagree, the launcher wins. Newest entry first; the
+entries below the first are history and say what was true then.
 
 ## Scope
 
-- **Primary target: Rust/GPUI.** `dist/exo_tokens.rs` is a drop-in for `exo-ui-kit/crates/exo-design/src/tokens.rs`:
-  every const there is present with the same name and type. The curves, the spring, and the eight named motions are
-  added.
-- **Secondary: CSS for the website (`exo.css`) and HTML prototypes.** The style page (`dist/index.html`) is generated.
-- **Dropped:** the TypeScript generator, the XAML generator, and adoption plans for the Launcher, Browser, Cinema and
-  ExoOS web UIs. The owner's brief named them; the scope change removed them.
-- **Website: no glass.** Owner decision: grey translucent panels look fake to him. `dist/exo.css` (the site) has no glass
-  classes, no `backdrop-filter`, no glass custom properties. Glass lives in `dist/exo-glass.css`, which only the style
-  page loads, and in `exo_tokens.rs` for the apps.
-- **Void only.** Launcher has Light and Dark appearances. The house rule is Void black with Liquid Glass only, and
-  exo-ui-kit draws Void only. The system has one appearance.
+- **Source: exo-kit.** The launcher's UI is native Rust on Rune (`UhhErix/rune`, wgpu DX12). `dist/exo_tokens.rs` is
+  the same values under exo-kit's names, as plain Rust with no dependencies (`docs/RUNE.md`).
+- **CSS for the website and HTML prototypes.** `dist/exo.css` and the style page (`dist/index.html`) are generated.
+- **Website: no glass.** Owner decision: grey translucent panels look fake to him. `dist/exo.css` has no glass classes,
+  no `backdrop-filter` and no glass custom properties. Glass lives in `dist/exo-glass.css`, which only the style page
+  and prototypes load, and in `exo_tokens.rs`.
+- **Void only.** One appearance: the page and its panels pure black, Liquid Glass only on what floats and on the
+  controls.
 
-## Conflicts found in the audit, and the value chosen
+## 2026-11-28: the app's UI is Rune; the tokens follow exo-kit
+
+The launcher moved its native UI from GPUI to Rune (its decision of 2026-11-20, `docs/decisions/2026-11-20-native-ui-rune.md`),
+and 4.0.0 starts the native Rune UI by default. Liquid Glass came back on what floats and on the controls (its decision
+of 2026-11-14). The drop-in for exo-ui-kit's `exo-design/src/tokens.rs` and the GPUI adoption plan are retired; the
+tokens now hold exo-kit's values, checked const by const against `tokens.rs` and `glass.rs`.
+
+| Token | Was | Now (exo-kit) |
+| --- | --- | --- |
+| Muted text | `#9d9d9d` | `#b4b4b4` (`fg_muted`, 10.1:1 on black) |
+| Faint text | `#868686` | `#9a9a9a` (`fg_faint`, 7.5:1) |
+| Hover | white 10% | white 7% (`hover_fill`). Classic React keeps 10% (`--hover-fill`). |
+| Pressed | white 13.3% | white 10% (`pressed_fill`) |
+| Selected | white 15% | white 10.5% (`selected_fill`) |
+| Track | white 17% | white 15% (`track_fill`) |
+| Lines | `#1f1f1f`, `#222`, `#161616`, `#2a2a2a` (solid greys) | white 6.5% (`hairline`), 8% on a card (`card_border`), 5.5% inside what floats (`float_line`) |
+| Primary hover | `#e8e8e8` | black 10% laid over the white (`primary_hover_fill`), black 18% pressed |
+| Void steps, solid, tile | `#080808` to `#2a2a2a` | gone. A card is white 2.5% with its line (`surface_card`); the one near-black step is `#0a0a0a` (`surface_elevated_hi`). |
+| Words on glass | `#e4e4e4`, `#dcdcdc` | gone: exo-kit draws white and muted on glass |
+| Added | | danger fills and line, glass fills and rims, still fills, the Discord message colours (`md_*`), the art ring, the app icon plate, the eight folder colours, `DISABLED_ALPHA` 0.4 |
+| Glass | small, large, menu, pane, plate as blur, brightness, contrast and saturation over a black overlay | one tone per `ExoGlass` surface: bar, control, menu (and popover), panel (and sheet and notice), clear media. Rune's `LiquidGlass`: frost, saturation, refraction, bevel, dispersion, rim, sheen, specular, black tint, still fill. |
+| Radius | xs 4, row 8, card 14, panel 18, sheet 24, pill 999 | small 8, card 14, panel 18, sheet 24, pill 999, progress 2. xs is gone. |
+| Spacing | a scale 4 to 32 | gone; exo-kit's named spacings (`GAP` 10, `PAGE_GUTTER` 24, `CARD_PAD_X` 20 and the rest) |
+| Sizes | control 32, compact 28, primary 44, capsule 36, band 52, menu row 34, row 42, settings row 62, knob 14, progress 3, 4, 6 | `BTN_H` 32, `BTN_H_COMPACT` 28, `TITLEBAR_HEIGHT` 52, `MENU_ROW_MIN_H` 34, `ROW_MIN_H` 56, `SWITCH_KNOB` 20, `PROGRESS_H` 4 and the rest of exo-kit's; 44, 36, 42, 62, 240 and progress 3 and 6 are gone |
+| Type | sizes 10, 12, 13, 15, 20, 28, 32; titles 600 | the same sizes as nine `type_*` styles; page titles 650, first run 700 (Geist is variable) |
+| Motion | cubic curves (out, in-out), a spring damped at 0.85 (0.63% overshoot), durations 90 to 300ms, stagger 24ms | nine springs, `Spring::new(duration, 0.0)`, 90 to 320ms, that never overshoot; stagger 40ms; activity period 1.2s. Linear only for loops. |
+| Named motions | press, hover lift, page enter, card morph, list stagger, sheet, toast, progress | press, row press, popover, sheet, rise, progress, spin, read from exo-kit (`docs/MOTION.md`). A sheet settles from 0.965, not 0.98. |
+| Icons | Tabler outline, 1.875 line | Keyline Icons v3 Rounded in native (1.3 line under 24px, 1.5 from 24px); Lucide in classic. The Tabler files stay for the style page. |
+| Fonts | Geist upright only; Geist Mono not bundled | Geist, Geist italic and Geist Mono from vercel/geist-font v1.8.1, the launcher's own files |
+| Gone | | z-index scale, breakpoints, the 1920 by 1080 design size, shadows, glass grain: none is in exo-kit |
+
+### Where the launcher disagrees with itself
+
+The code was followed. Recorded so the launcher's documents can be fixed.
+
+- **Glass fills against glass tones.** `tokens.rs` has `glass_control_fill` black 54%, `glass_panel_fill` 76%,
+  `glass_plate_fill` 72% and rims of white 11%, 7.5% and 3%; the tones in `glass.rs` tint at 46% (bar, control), 66%
+  (menu), 70% (panel) and 41% (clear media) with rims of 34% to 46% along the top. Both sets are tokens here, as they
+  are in code.
+- **The launcher's long design text against `glass.rs`.** It gives a control frost 4, saturation 1.7, refraction 2,
+  bevel 13, and menus tint 0.76, panels frost 16 and tint 0.82; `glass.rs` has 5.5, 1.45, 1.85, 9.5, 0.66, 17 and 0.70.
+- **No bounce anywhere.** The launcher's design text says nothing bounces. Exo's springs do not, but Rune springs a
+  press back on its own release spring (rune-motion `POP`, 0.25s, bounce 0.15). It is in the `press` motion as Rune's,
+  not as an Exo token.
+
+### Contrast, measured
+
+In the plainest model (the glass's black tint over pure white art, `tests/contrast.test.mjs`), white words measure 7.3:1
+on menu glass and 8.5:1 on panel glass, 3.5:1 on control and Bar glass (under the launcher's 4.5:1 warning line, over
+its 3:1 failure line), and 2.9:1 on clear media glass (under the failure line). Rune's lens and any adaptive dimming are
+not modelled, so on screen it can only be darker; clear media sits over art and video by design. Not checked on screen.
+
+## Other decisions
+
+- **Type:** label 10/500, small 12/400, body 13/400, control 13/500, section 13/600 (the only bold), read 15/400 at line
+  height 1.375 (chat, embeds, the composer), title 20/600, page 28/650, first run 32/700. No letter-spacing, no
+  uppercase. Sizes scale with the player's text size, 0.75 to 1.5.
+- **Springs in CSS:** each spring is baked into a `linear()` easing over its settling time, as Rune's
+  `Spring::css_linear` does (60 samples a second, within 0.2%).
+- **Glass in CSS:** frost as `blur()`, saturation, the black tint, the rim as three inset lines and the sheen as a
+  gradient. Refraction, bevel, dispersion, specular and the adaptive shadow have no CSS form and are left out. Under
+  more contrast and forced colours each glass draws its still fill, as Rune does.
+- **Reduced motion:** every named motion has a reduced variant that only fades or lands at once. Nothing slides, grows
+  or loops.
+
+## Not done
+
+- The style page is checked as a still in headless Chromium; its motions are not played and glass is not measured on
+  real art.
+- `dist/exo_tokens.rs` is not built into exo-kit; nothing in the launcher reads it.
+
+## Before 2026-11-28: the first audit (GPUI era)
+
+The first audit, when the target was GPUI and exo-ui-kit. Where its values differ from the entry above, they are
+superseded.
+
+Where the audited sources disagreed, the majority of the CSS (Launcher, Cinema, Browser, ExoOS, the site) and
+exo-ui-kit's `exo-design` decided, unless the code itself contradicted the doc.
+
+### Conflicts found in the audit, and the value chosen
 
 | # | Token | Sources disagree | Chosen | Why |
 | --- | --- | --- | --- | --- |
@@ -26,7 +103,7 @@ contradicts the doc. Paths are relative to the Exo repos.
 | 2 | Faint text | exo-ui-kit `FAINT` `#9a9a9a`; Launcher, Cinema, ExoOS `#868686` | `#868686` | Majority; Launcher's table says faint is 5.7:1 and never for words you must read. |
 | 3 | Menu row height | exo-ui-kit `MENU_ROW` 38; Launcher CSS 34px (five declarations) and DESIGN.md's "34px rows" | 34 | Spec and most code agree. |
 | 4 | Menu glass | exo-ui-kit `MENU_GLASS` blur 16 (its comment: "as the shipped page computes it"); DESIGN.md: large glass is 20px | large glass, 20px | One large-glass tone; menus, popovers and sheets float the same way. `MENU_GLASS` is kept as an alias. |
-| 5 | Spring | exo-ui-kit `Ease::Spring` overshoots about 6% (its test asserts > 1.0); Launcher `tokens.css` `linear()` table and DESIGN.md: never overshoots (0.15%) | the `linear()` table, damped at 0.85: large surfaces only, settles in 260ms, overshoots 0.63% (the cap is 1%). Small controls ease out and never overshoot. | Revised by the owner: the old "no bounce anywhere" rule is obsolete. Tests fail any overshoot above 1% and any spring on a small control. **exo-ui-kit's `Ease::Spring` needs replacing** (see `docs/GPUI.md`). |
+| 5 | Spring | exo-ui-kit `Ease::Spring` overshoots about 6% (its test asserts > 1.0); Launcher `tokens.css` `linear()` table and DESIGN.md: never overshoots (0.15%) | the `linear()` table, damped at 0.85: large surfaces only, settles in 260ms, overshoots 0.63% (the cap is 1%). Small controls ease out and never overshoot. | Revised by the owner: the old "no bounce anywhere" rule is obsolete. Tests fail any overshoot above 1% and any spring on a small control. **exo-ui-kit's `Ease::Spring` needs replacing** (in the GPUI adoption plan, retired on 2026-11-28). |
 | 6 | Typeface | Launcher, ExoOS, ExoBrowser: Inter; Cinema, site, exo-ui-kit: Geist | Geist | Owner's brief; exo-ui-kit already ships Geist. Inter's features (ss01, cv05, ss07) do not apply to Geist and are dropped. Launcher would need a re-check of its numerals. |
 | 7 | Geist Mono | Not in any repo | token defined, falls back to `ui-monospace` | Downloading a font needs owner permission. See "Not done". |
 | 8 | Title weight | Launcher DESIGN.md: 650 in Inter's Display cut | 600 (semibold) | Geist ships static cuts 300 to 700 in exo-ui-kit; no 650. |
@@ -50,34 +127,3 @@ contradicts the doc. Paths are relative to the Exo repos.
 | 26 | Stagger cap | DESIGN.md: "24ms apart, the eighth and later together" | cap at index 7 (`staggerCap` 7) | Index 7 is the eighth item, zero-based. |
 | 27 | Reading size | Chat bodies and embeds at 13px read too small; the Launcher's UI labels share 13 | `type.size.read` 15px at line height 1.375 (`--text-read`) for long-form reading only: chat message bodies, embed descriptions, the composer. 13 stays for UI labels. Owner session decision, 2026-11-07. | Names in lists stay 13/500. |
 | 28 | Container-only motion (owner, 2026-11-07) | Owner's design tip: menus, dropdowns, popovers, context menus and tooltips animate the container only; their children do not animate on their own | The container alone fades and scales from 0.96 to 1 on the base time, from the trigger's side (`transform-origin`), as row 24. Rows, icons and text of those surfaces do not animate on their own: no stagger, no per-item fade or slide. Staggers stay for large page-level entrances only (a room's first load, onboarding). Sheets are not part of this rule: they keep row 23 (scale only, the glass never faded whole). | Applied in the Launcher: `exo-menu-in` on the menu containers; the origin comes from the shared positioning helper as `data-origin`. Sheets' parts no longer stagger. |
-
-## Other decisions
-
-- **Spacing:** 4, 6, 8, 10 (inset), 12, 16, 20, 24, 32, the values the specs name (DESIGN.md: 26 and 32 panel padding,
-  16px 20px cards). 26 is not a token; it can be 24 or 32.
-- **Sizes:** control 32, compact 28, primary 44, capsule 36, band 52, menu row 34, row 42, settings row 62, switch
-  40 by 24, knob 14, progress 3, 4, 6.
-- **Type:** 10 label, 12 small, 13 body and controls, 15 read (chat bodies, embeds, the composer; line height 1.375), 20 title, 28 page, 32 first run. Controls medium 500, body
-  regular 400, titles semibold 600. No letter-spacing; no uppercase.
-- **Glass tones:** small (blur 10, brightness 0.62, saturate 1.8, clear), large (blur 20, brightness 0.66, saturate 1.8,
-  black 36%), pane (blur 14, brightness 0.62), plate for words over art (blur 10, brightness 0.34, contrast 0.9,
-  saturate 1.6). Contrast 1.0 on Void (Launcher's 0.9 is for Dark).
-- **Rim:** one line, `ink.rim` 14% white, 1px, inset. Same on every glass.
-- **Motion durations:** press 90, quick 120, base 160, move 220, flight 300, arrive 280, settle 260 (large surfaces), progress fill 300, hold 3000, stagger 24, sheen 1600, glide 1400. Curves: out `cubic-bezier(0.23, 1, 0.32, 1)`, in-out `cubic-bezier(0.77, 0, 0.175, 1)`, linear (loops only), and the spring table (large surfaces only).
-- **Motion revision (owner, later):** large surfaces (card morph, page enter, sheet open) use a gentle physical spring: damping ratio 0.85, settling within 0.1% in 260ms, peak overshoot 0.63% (capped at 1%). Small controls ease out and never overshoot: press 90ms, hover lift 120ms, toast 160ms, list stagger 280ms with 24ms steps, progress fill 300ms. The progress fill was linear in DESIGN.md; the owner's list says ease-out, so it is ease-out now. Loops (sheen, glide) stay linear.
-- **Reduced motion:** every motion has a reduced variant that is fades and instant changes only. The tests check that
-  nothing spatial, looping or springing survives, and that durations are never longer than the base time.
-- **Icons:** Tabler outline, stroke 1.875 on a 24 grid, sizes 16, 20, 24. Ten glyphs are copied into `icons/` for the
-  style page; `icons/LICENSE-Tabler.txt` is Tabler's MIT licence.
-- **Geist:** `dist/fonts/Geist-Variable.woff2` and its licence come from ExoBrowser's `ui/public/fonts`; no download.
-
-## Not done (needs the owner)
-
-- **Geist Mono** is not bundled. Downloading it needs your permission (file name, source, size). The mono token falls
-  back to `ui-monospace`.
-- **exo-ui-kit is not edited.** It is on branch `spike/gpui-pre-0.3.11`, committed and idle, and this work only reads it.
-  The adoption steps are in `README.md` and `docs/GPUI.md`.
-- **Not verified on screen:** the style page's motions are not played in a browser (the screenshot is a still).
-  Glass is not measured on real art; the contrast figures are on the worst-case backdrop.
-- **The GPUI build is not run.** The Rust module compiles and its tests pass against a stand-in for `gpui::Rgba`; the
-  real crate needs the patched gpui in `vendor/`.
